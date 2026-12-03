@@ -1,17 +1,48 @@
 import React, { useState } from 'react';
 import { View, Text, TextInput, Pressable, StyleSheet, ScrollView } from 'react-native';
 import { colors } from '../styles/colors';
-import { categories } from '../data/categories';
+import { useCategories, createRequest } from '../api';
+import { useSession } from '../api/session';
 
 export default function OrderFormScreen({ categoryId, onBack, onDone }: {
   categoryId: string;
   onBack: () => void;
   onDone: () => void;
 }) {
+  const categories = useCategories();
+  const session = useSession();
   const category = categories.find((c) => c.id === categoryId) ?? categories[0];
   const [step, setStep] = useState<1 | 2>(1);
   const [details, setDetails] = useState('');
   const [price, setPrice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const submit = async () => {
+    setError('');
+    if (!session) {
+      setError('سجل الدخول أولاً لإرسال الطلب.');
+      return;
+    }
+    if (details.trim().length < 3) {
+      setError('أدخل تفاصيل المهمة أولاً.');
+      setStep(1);
+      return;
+    }
+    setBusy(true);
+    try {
+      await createRequest({
+        categoryId: category.id,
+        details: details.trim(),
+        price: price.trim() === '' ? undefined : Number(price),
+      });
+      onDone();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'تعذر إرسال الطلب. حاول مرة أخرى.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <View style={styles.page}>
@@ -89,14 +120,19 @@ export default function OrderFormScreen({ categoryId, onBack, onDone }: {
         )}
       </ScrollView>
 
+      {error !== '' && <Text style={styles.errorText}>{error}</Text>}
       <View style={styles.footer}>
         {step === 2 && (
           <Pressable style={styles.backOutline} onPress={() => setStep(1)}>
             <Text style={styles.backOutlineText}>العودة</Text>
           </Pressable>
         )}
-        <Pressable style={styles.nextButton} onPress={() => (step === 1 ? setStep(2) : onDone())}>
-          <Text style={styles.nextButtonText}>التالي</Text>
+        <Pressable
+          style={[styles.nextButton, busy && { opacity: 0.6 }]}
+          disabled={busy}
+          onPress={() => (step === 1 ? setStep(2) : submit())}
+        >
+          <Text style={styles.nextButtonText}>{busy ? 'جاري الإرسال...' : 'التالي'}</Text>
         </Pressable>
       </View>
     </View>
@@ -190,4 +226,5 @@ const styles = StyleSheet.create({
   nextButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   backOutline: { flex: 1, borderWidth: 1, borderColor: colors.grayLight, borderRadius: 14, paddingVertical: 14, alignItems: 'center' },
   backOutlineText: { color: colors.text, fontSize: 15, fontWeight: '700' },
+  errorText: { textAlign: 'center', color: '#D33', fontSize: 13, paddingHorizontal: 16, paddingBottom: 6 },
 });

@@ -3,11 +3,42 @@ import { View, Text, TextInput, Image, Pressable, StyleSheet, ScrollView } from 
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '../styles/colors';
 import { logoImage } from '../assets/images';
+import { login, register } from '../api/session';
 
 export default function LoginScreen({ onLogin }: { onLogin: () => void }) {
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const submit = async () => {
+    setError('');
+    if (mode === 'register' && name.trim().length < 2) {
+      setError('أدخل اسمك لإنشاء الحساب.');
+      return;
+    }
+    if (phone.trim().length < 8) {
+      setError('أدخل رقم هاتف صحيح.');
+      return;
+    }
+    if (password.length < 6) {
+      setError('كلمة المرور يجب أن تكون 6 أحرف على الأقل.');
+      return;
+    }
+    setBusy(true);
+    try {
+      if (mode === 'register') await register(name.trim(), phone, password);
+      else await login(phone, password);
+      onLogin();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'حدث خطأ غير متوقع.');
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <ScrollView style={styles.page} contentContainerStyle={{ paddingBottom: 40 }}>
@@ -15,11 +46,27 @@ export default function LoginScreen({ onLogin }: { onLogin: () => void }) {
         <View style={styles.logoRing}>
           <Image source={{ uri: logoImage }} style={styles.logo} />
         </View>
-        <Text style={styles.headerTitle}>تسجيل الدخول</Text>
-        <Text style={styles.headerSub}>أدخل رقم هاتفك وكلمة المرور للوصول إلى حسابك.</Text>
+        <Text style={styles.headerTitle}>{mode === 'login' ? 'تسجيل الدخول' : 'إنشاء حساب'}</Text>
+        <Text style={styles.headerSub}>
+          {mode === 'login' ? 'أدخل رقم هاتفك وكلمة المرور للوصول إلى حسابك.' : 'أدخل بياناتك لإنشاء حساب جديد.'}
+        </Text>
       </LinearGradient>
 
       <View style={styles.form}>
+        {mode === 'register' && (
+          <>
+            <Text style={styles.label}>
+              الاسم <Text style={{ color: 'red' }}>*</Text>
+            </Text>
+            <TextInput
+              style={styles.nameInput}
+              placeholder="أدخل اسمك"
+              placeholderTextColor={colors.grayLight}
+              value={name}
+              onChangeText={setName}
+            />
+          </>
+        )}
         <Text style={styles.label}>
           رقم الهاتف <Text style={{ color: 'red' }}>*</Text>
         </Text>
@@ -56,13 +103,20 @@ export default function LoginScreen({ onLogin }: { onLogin: () => void }) {
           <Text style={styles.forgot}>نسيت كلمة المرور؟</Text>
         </Pressable>
 
-        <Pressable style={styles.primaryButton} onPress={onLogin}>
-          <Text style={styles.primaryButtonText}>تسجيل الدخول</Text>
+        {error !== '' && <Text style={styles.errorText}>{error}</Text>}
+
+        <Pressable style={[styles.primaryButton, busy && { opacity: 0.6 }]} onPress={submit} disabled={busy}>
+          <Text style={styles.primaryButtonText}>
+            {busy ? 'جاري التحميل...' : mode === 'login' ? 'تسجيل الدخول' : 'إنشاء الحساب'}
+          </Text>
         </Pressable>
 
-        <Text style={styles.signupRow}>
-          ليس لديك حساب؟ <Text style={styles.signupLink}>إنشاء حساب</Text>
-        </Text>
+        <Pressable onPress={() => { setError(''); setMode(mode === 'login' ? 'register' : 'login'); }}>
+          <Text style={styles.signupRow}>
+            {mode === 'login' ? 'ليس لديك حساب؟ ' : 'لديك حساب بالفعل؟ '}
+            <Text style={styles.signupLink}>{mode === 'login' ? 'إنشاء حساب' : 'تسجيل الدخول'}</Text>
+          </Text>
+        </Pressable>
 
         <Pressable style={styles.guestButton} onPress={onLogin}>
           <Text style={styles.guestButtonText}>المتابعة كزائر</Text>
@@ -125,6 +179,17 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   primaryButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  nameInput: {
+    backgroundColor: colors.inputBg,
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    fontSize: 14,
+    color: colors.text,
+    textAlign: 'right',
+    marginBottom: 18,
+  },
+  errorText: { textAlign: 'center', color: '#D33', fontSize: 13, marginBottom: 12 },
   signupRow: { textAlign: 'center', color: colors.text, fontSize: 14, marginBottom: 18 },
   signupLink: { color: colors.orange, fontWeight: '700', textDecorationLine: 'underline' },
   guestButton: {

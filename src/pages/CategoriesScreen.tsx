@@ -1,9 +1,10 @@
 import React from 'react';
 import { View, Text, Image, Pressable, StyleSheet, ScrollView } from 'react-native';
 import { colors } from '../styles/colors';
-import { categories } from '../data/categories';
+import { useCategories } from '../api';
 
 export default function CategoriesScreen({ onBack, onPick }: { onBack: () => void; onPick: (id: string) => void }) {
+  const categories = useCategories();
   return (
     <View style={styles.page}>
       <View style={styles.header}>

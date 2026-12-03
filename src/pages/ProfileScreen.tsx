@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
 import { colors } from '../styles/colors';
 import Avatar from '../components/Avatar';
+import { useSession } from '../api/session';
 
 function Row({ icon, label, danger }: { icon: string; label: string; danger?: boolean }) {
   return (
@@ -16,6 +17,7 @@ function Row({ icon, label, danger }: { icon: string; label: string; danger?: bo
 }
 
 export default function ProfileScreen({ onBack }: { onBack: () => void }) {
+  const session = useSession();
   return (
     <ScrollView style={styles.page} contentContainerStyle={{ paddingBottom: 30 }}>
       <View style={styles.header}>
@@ -29,8 +31,8 @@ export default function ProfileScreen({ onBack }: { onBack: () => void }) {
         <View style={styles.identityRow}>
           <Avatar size={64} />
           <View style={{ flex: 1 }}>
-            <Text style={styles.name}>Mohamed</Text>
-            <Text style={styles.phone}>+201000000000</Text>
+            <Text style={styles.name}>{session ? session.user.name : 'زائر'}</Text>
+            <Text style={styles.phone}>{session ? session.user.phone : ''}</Text>
           </View>
         </View>
       </View>

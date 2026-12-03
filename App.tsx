@@ -10,6 +10,7 @@ import CategoriesScreen from './src/pages/CategoriesScreen';
 import OrderFormScreen from './src/pages/OrderFormScreen';
 import BottomNav, { TabKey } from './src/components/BottomNav';
 import { colors } from './src/styles/colors';
+import { logout } from './src/api/session';
 
 try {
   I18nManager.allowRTL(true);
@@ -70,7 +71,7 @@ export default function App() {
           )}
           {tab === 'orders' && <OrdersScreen onNewOrder={() => setScreen('categories')} />}
           {tab === 'menu' && (
-            <MenuScreen onProfile={() => setScreen('profile')} onLogout={() => setScreen('login')} />
+            <MenuScreen onProfile={() => setScreen('profile')} onLogout={() => { logout(); setScreen('login'); }} />
           )}
         </View>
         <BottomNav active={tab} onNavigate={setTab} />

@@ -2,13 +2,16 @@ import React from 'react';
 import { View, Text, Image, Pressable, ScrollView, StyleSheet } from 'react-native';
 import { colors } from '../styles/colors';
 import { bannerImage } from '../assets/images';
-import { categories } from '../data/categories';
 import Avatar from '../components/Avatar';
+import { useCategories } from '../api';
+import { useSession } from '../api/session';
 
 export default function HomeScreen({ onShowAllCategories, onPickCategory }: {
   onShowAllCategories: () => void;
   onPickCategory: (id: string) => void;
 }) {
+  const categories = useCategories();
+  const session = useSession();
   return (
     <ScrollView style={styles.page} contentContainerStyle={{ paddingBottom: 24 }}>
       <View style={styles.header}>
@@ -16,7 +19,7 @@ export default function HomeScreen({ onShowAllCategories, onPickCategory }: {
           <Avatar size={54} />
           <View>
             <Text style={styles.greeting}>👋 مساء الخير</Text>
-            <Text style={styles.userName}>Mohamed</Text>
+            <Text style={styles.userName}>{session ? session.user.name : 'زائر'}</Text>
           </View>
         </View>
         <View style={styles.bellWrap}>

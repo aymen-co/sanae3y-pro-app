@@ -3,6 +3,7 @@ import { View, Text, Pressable, StyleSheet, ScrollView } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { colors } from '../styles/colors';
 import Avatar from '../components/Avatar';
+import { useSession } from '../api/session';
 
 function Row({ icon, label, danger }: { icon: string; label: string; danger?: boolean }) {
   return (
@@ -29,6 +30,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export default function MenuScreen({ onProfile, onLogout }: { onProfile: () => void; onLogout: () => void }) {
+  const session = useSession();
   return (
     <ScrollView style={styles.page} contentContainerStyle={{ paddingBottom: 24 }}>
       <Text style={styles.title}>القائمة</Text>
@@ -42,7 +44,7 @@ export default function MenuScreen({ onProfile, onLogout }: { onProfile: () => v
         >
           <Text style={styles.profileChevron}>‹</Text>
           <View style={{ flex: 1 }}>
-            <Text style={styles.profileName}>Mohamed</Text>
+            <Text style={styles.profileName}>{session ? session.user.name : 'زائر'}</Text>
             <Text style={styles.profileSub}>اضغط لعرض ملفك الشخصي</Text>
           </View>
           <View style={styles.profileAvatar}>
